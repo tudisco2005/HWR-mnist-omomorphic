@@ -135,6 +135,13 @@ button:hover { background: var(--barra); }
 button.primario { background: var(--accento); border-color: var(--accento); color: var(--sfondo); font-weight: 600; }
 button.primario:hover { background: color-mix(in srgb, var(--accento) 85%, white); }
 button:disabled { opacity: .4; cursor: progress; }
+/* pulsanti a icona (Esempio, Cancella): quadrati, alti come gli altri */
+button.icona { display: inline-grid; place-items: center; padding: 0; width: 2.35rem; align-self: stretch; }
+button.icona svg {
+  width: 1.2rem; height: 1.2rem;
+  fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+}
+button.icona svg .pieno { fill: currentColor; stroke: none; }
 
 /* ── le due viste a confronto ── */
 .vista { margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
