@@ -19,9 +19,12 @@
     <p data-chiaro="Modalità di confronto: la stessa rete, senza cifratura. Il server vede tutto.">Una rete neurale eseguita su un'immagine cifrata: il server calcola, ma non vede nulla.</p>
   </div>
   <div class="destra">
-    <div class="modalita" role="radiogroup" aria-label="modalità di esecuzione">
-      <button role="radio" data-modo="cifrato" aria-checked="true" title="Inferenza sui dati cifrati (CKKS)">🔒 Cifrato</button>
-      <button role="radio" data-modo="chiaro" aria-checked="false" title="Stessa rete, ma l'immagine viaggia e viene elaborata in chiaro">In chiaro</button>
+    <div class="comandi-testa">
+      <button id="presenta" class="presenta" aria-pressed="false" title="Modalità presentazione: la demo si ferma dopo ogni fase e va avanti con → o con il telecomando (P)">Presentazione</button>
+      <div class="modalita" role="radiogroup" aria-label="modalità di esecuzione">
+        <button role="radio" data-modo="cifrato" aria-checked="true" title="Inferenza sui dati cifrati (CKKS)">🔒 Cifrato</button>
+        <button role="radio" data-modo="chiaro" aria-checked="false" title="Stessa rete, ma l'immagine viaggia e viene elaborata in chiaro">In chiaro</button>
+      </div>
     </div>
     <div class="tag" data-chiaro="PyTorch · nessuna cifratura">CKKS · TenSEAL · 128 bit</div>
   </div>
@@ -114,7 +117,7 @@
 
 <footer>
   <span>Training in chiaro (PyTorch, 97,8% sul test set) · inferenza cifrata (TenSEAL, N = 16384)</span>
-  <span>Tasti: <kbd>Invio</kbd> riconosci · <kbd>E</kbd> esempio · <kbd>I</kbd> ispeziona · <kbd>Canc</kbd> cancella · clic su ogni elemento per i dettagli</span>
+  <span>Tasti: <kbd>Invio</kbd> riconosci · <kbd>E</kbd> esempio · <kbd>I</kbd> ispeziona · <kbd>Canc</kbd> cancella · <kbd>P</kbd> presentazione</span>
 </footer>
 
 <!-- ISPETTORE: una pagina per ogni fase -->

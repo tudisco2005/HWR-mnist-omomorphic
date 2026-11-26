@@ -37,6 +37,24 @@ lo finisce davvero. Non ci sono timer né animazioni ripetute. Esempio misurato:
 
 All'apertura e dopo Cancella è attivo **Disegna**.
 
+## Modalità presentazione
+
+Il pulsante **Presentazione** (o il tasto `P`) fa fermare la demo dopo ogni fase,
+così chi presenta può spiegarla prima di andare avanti. Non compare nessun testo
+aggiuntivo: la pagina resta quella normale. Le pause sono 10: preparazione e
+cifratura, invio, ricezione sul server, i 5 strati (con il tempo reale di
+ciascuno), ritorno dei punteggi e decifratura; l'ultimo passo mostra la verifica
+dei pacchetti. Durante una pausa lo stepper smette di pulsare.
+
+| tasto | azione |
+|---|---|
+| `→`, `Spazio`, `PagGiù`, `Invio` | passo successivo (funziona anche con i telecomandi da presentazione) |
+| `Esc` | salta alla fine |
+
+Lo stream di eventi viene letto tutto in sottofondo: le pause non rallentano il
+calcolo e i tempi mostrati sono quelli misurati davvero. La scelta viene ricordata
+dal browser.
+
 ## Preprocessing come MNIST
 
 Il disegno viene trasformato nello stesso formato delle immagini di training:
@@ -51,6 +69,7 @@ vedrebbe cifre con proporzioni e posizioni diverse da quelle che ha imparato.
 | `Invio` | riconosci |
 | `E` | carica una cifra a caso dal test set MNIST (utile se il disegno dal vivo non viene bene) |
 | `I` | apri l'[ispettore](ispettore.md) |
+| `P` | attiva o disattiva la modalità presentazione |
 | `Canc`, `Backspace`, `Esc` | cancella |
 
 Dopo un riconoscimento ogni elemento della pagina è cliccabile e apre la fase

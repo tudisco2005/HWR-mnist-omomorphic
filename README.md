@@ -4,6 +4,9 @@
 
 ## 1. Il punto di partenza: un classificatore MNIST
 
+![classic mnist](image.png)
+*Risultato del classificatore su un'immagine di test usando un architettura standard*
+
 Sono partito da un classico esercizio di intelligenza artificiale sui classificatori:
 addestrare una rete neurale convoluzionale a riconoscere le cifre scritte a mano del
 dataset **MNIST**. Il dataset contiene immagini 28×28 in scala di grigi, già divise in
@@ -44,10 +47,7 @@ Le scelte fatte:
   spostandosi di 3 pixel alla volta, quindi guardano 8 × 8 = 64 finestre. Il passo
   ampio riduce già la dimensione e sostituisce il pooling, che in una rete cifrata non
   si può usare (sezione 5).
-- **x² al posto della ReLU.** La funzione di attivazione abituale, la ReLU
-  (`max(0, x)`), richiede un confronto e non è un polinomio, quindi CKKS non la può
-  calcolare. Al suo posto c'è x²: come la ReLU non è lineare, ma si calcola con una
-  sola moltiplicazione (sezione 5.2).
+- **x² al posto della ReLU.** La funzione di attivazione abituale, la ReLU, non è un polinomio e CKKS non la sa calcolare, quindi è stata sostituita con x² (sezione 5.2).
 - **Due strati densi.** fc1 combina le 256 caratteristiche trovate dalla convoluzione
   in 64 neuroni; fc2 produce i 10 punteggi finali. La cifra riconosciuta è quella con
   il punteggio più alto.
@@ -147,6 +147,18 @@ Con questa disposizione il server calcola un canale della convoluzione così:
 moltiplica ogni riga per il peso corrispondente del filtro (tutte le finestre insieme,
 con una sola moltiplicazione) e somma le 49 righe con delle rotazioni. Ogni colonna
 diventa un valore della mappa 8×8. Sono solo somme, moltiplicazioni e rotazioni.
+
+![Confronto animato: senza im2col il server elabora una finestra alla volta, con im2col tutte le 64 insieme](docs/img/im2col.gif)
+
+*Lo stesso canale della convoluzione calcolato nei due modi, con i pesi reali e la
+cifra della figura precedente. Senza im2col l'immagine cifrata è una fila di 784
+slot: per ogni finestra il server deve moltiplicare per una maschera che contiene il
+kernel in quella posizione e poi sommare tutti gli slot con 10 rotazioni. In totale
+servono 64 moltiplicazioni e 640 rotazioni per canale, e i 64 risultati finiscono in
+ciphertext separati, da ricombinare con altre maschere e un livello in più. Con
+im2col basta una moltiplicazione per tutte le finestre insieme. Poi 6 rotazioni,
+ciascuna seguita da una somma, dimezzano le righe fino a lasciarne una sola: è la
+mappa 8×8.*
 
 Riordinare i pixel non rivela nulla: la disposizione dipende solo dalla forma 28×28,
 non dal contenuto, e l'immagine viene cifrata subito dopo.

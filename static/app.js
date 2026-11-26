@@ -63,6 +63,57 @@ function impostaModo(nuovo) {
 }
 document.querySelectorAll(".modalita button").forEach((b) => (b.onclick = () => impostaModo(b.dataset.modo)));
 
+// ───────────── modalità presentazione: un passo alla volta ─────────────
+// Per chi presenta: la demo si ferma dopo ogni fase e aspetta → (o un telecomando).
+// Gli eventi del backend vengono letti subito, quindi i tempi misurati restano veri.
+let presentazione = false;
+let attesaPasso = null; // risolve la promessa del passo corrente
+let saltaAllaFine = false;
+
+function impostaPresentazione(attiva) {
+  if (occupato) return;
+  presentazione = attiva;
+  try { localStorage.setItem("presentazione", attiva ? "1" : ""); } catch {}
+  $("presenta").setAttribute("aria-pressed", attiva);
+}
+$("presenta").onclick = (e) => { e.currentTarget.blur(); impostaPresentazione(!presentazione); };
+
+// In presentazione aspetta chi presenta; altrimenti prosegue subito.
+function pausa() {
+  if (!presentazione || saltaAllaFine) return;
+  // durante la pausa niente pulsazioni né messaggi: la fase è conclusa
+  document.querySelectorAll("#stepper li.attesa").forEach((li) => li.classList.remove("attesa"));
+  stato("");
+  return new Promise((risolvi) => (attesaPasso = risolvi));
+}
+function avanti() {
+  const r = attesaPasso;
+  attesaPasso = null;
+  if (r) r();
+}
+
+// Legge tutto lo stream in sottofondo e lo restituisce come iteratore:
+// così il backend non resta in attesa mentre la presentazione è ferma su un passo.
+function inCoda(sorgente) {
+  const buf = [];
+  let sveglia = null, finito = false, errore = null;
+  (async () => {
+    try { for await (const ev of sorgente) { buf.push(ev); sveglia?.(); } }
+    catch (e) { errore = e; }
+    finito = true;
+    sveglia?.();
+  })();
+  return (async function* () {
+    for (;;) {
+      if (buf.length) { yield buf.shift(); continue; }
+      if (errore) throw errore;
+      if (finito) return;
+      await new Promise((r) => (sveglia = r));
+      sveglia = null;
+    }
+  })();
+}
+
 // ───────────── stato dell'interfaccia ─────────────
 const FASI = ["disegna", "cifra", "invia", "calcola", "restituisce", "decifra"];
 
@@ -175,7 +226,10 @@ async function riconosci() {
     if (!r.ok) throw new Error(r.statusText);
 
     let d = null;
-    for await (const ev of eventi(r)) {
+    saltaAllaFine = false;
+    // in presentazione lo stream si legge tutto in sottofondo e si applica un passo alla volta
+    const sorgente = presentazione ? inCoda(eventi(r)) : eventi(r);
+    for await (const ev of sorgente) {
       switch (ev.evento) {
         case "cifra": // il client prepara l'immagine e la cifra
           fase("cifra", true);
@@ -183,30 +237,37 @@ async function riconosci() {
           break;
         case "cifrato":
           pixel($("anteprima"), ev.pixel);
+          fase("cifra");
+          await pausa();
           break;
         case "invia": // il ciphertext parte verso il server
           fase("invia", true);
           stato(chiaro ? "Invio dell'immagine in chiaro al server…" : "Invio dell'immagine cifrata al server…");
           $("v-ct").textContent = dim(ev.byte);
           $("p-ct").classList.add("visto");
+          await pausa();
           break;
         case "calcola": // il server ha ricevuto tutto il corpo e inizia a calcolare
           fase("calcola", true);
           stato(chiaro ? "Il server calcola sull'immagine in chiaro…" : "Il server calcola sul ciphertext…");
           pixel($("rumore"), ultimoRumore);
           voci[0].classList.add("lavora");
+          await pausa();
           break;
-        case "strato": // il server ha finito uno strato
+        case "strato": { // il server ha finito uno strato
           voci[ev.indice].classList.replace("lavora", "fatto");
           voci[ev.indice].querySelector("i").textContent = tempo(ev.millisecondi);
-          if (voci[ev.indice + 1]) voci[ev.indice + 1].classList.add("lavora");
+          await pausa();
+          if (voci[ev.indice + 1]) voci[ev.indice + 1].classList.add("lavora"); // dopo la pausa, non durante
           break;
+        }
         case "restituisce": // i punteggi cifrati tornano al client
           fase("restituisce", true);
           stato(chiaro ? "I punteggi tornano al client…" : "I punteggi cifrati tornano al client…");
           $("v-ris").textContent = dim(ev.byte);
           $("p-ris").classList.add("visto");
           pixel($("ris-rumore"), ev.rumore);
+          await pausa();
           break;
         case "decifra": // il client decifra con la chiave segreta
           fase("decifra", true);
@@ -226,6 +287,7 @@ async function riconosci() {
     stato("");
     window.ultimo = d;
     mostraRisultato(d);
+    await pausa();
     await verificaPacchetti(d);
     $("ispeziona").disabled = false;
     document.body.classList.add("ispezionabile");
@@ -233,6 +295,7 @@ async function riconosci() {
     azzera();
     stato("Errore: " + err.message, 4000);
   } finally {
+    attesaPasso = null;
     occupato = false;
     document.querySelectorAll("main button, .modalita button").forEach((b) => (b.disabled = false));
     $("ispeziona").disabled = !window.ultimo;
@@ -313,6 +376,13 @@ $("esempio").onclick = esempio;
 $("cancella").onclick = cancella;
 document.addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT" || document.body.classList.contains("ispeziona")) return;
+  // presentazione in corso: → Spazio PagGiù Invio vanno avanti (anche dai telecomandi), Esc salta alla fine
+  if (occupato && presentazione) {
+    if (["ArrowRight", "ArrowDown", " ", "PageDown", "Enter"].includes(e.key)) { e.preventDefault(); avanti(); }
+    else if (e.key === "Escape") { saltaAllaFine = true; avanti(); }
+    return;
+  }
+  if (e.key.toLowerCase() === "p") return impostaPresentazione(!presentazione);
   if (e.key.toLowerCase() === "i") return ispeziona("prep");
   if (e.key === "Enter") { e.preventDefault(); riconosci(); }
   else if (e.key.toLowerCase() === "e") esempio();
@@ -323,3 +393,6 @@ pulisciTela();
 let salvato = null;
 try { salvato = localStorage.getItem("modalita"); } catch {}
 impostaModo(salvato || "cifrato");
+let salvataPresentazione = false;
+try { salvataPresentazione = !!localStorage.getItem("presentazione"); } catch {}
+impostaPresentazione(salvataPresentazione);
