@@ -5,7 +5,7 @@ button.ispeziona { color: var(--accento); }
 button.ispeziona:disabled { color: var(--tenue); }
 
 /* ───────── ispettore: stessa struttura di una documentazione ───────── */
-:root {
+:root:not([data-tema="luce"]) {
   --didattica: #c4a1ff;
   --pos: #ef8f8f;
   --neg: #7fa8ff;
@@ -37,7 +37,7 @@ nav .gruppo {
 }
 nav .gruppo:nth-child(2) { margin-top: 0.2rem; }
 nav .voce {
-  text-align: left; border: 0; background: none; color: #b7bcc4; font-weight: 400;
+  text-align: left; border: 0; background: none; color: var(--testo-2); font-weight: 400;
   padding: 0.42rem 0.6rem; border-radius: 6px; font-size: 0.85rem;
 }
 nav .voce:hover { background: var(--carta); color: var(--testo); }
@@ -75,7 +75,7 @@ nav .voce.attiva { background: var(--carta-2); color: var(--testo); font-weight:
 .corpo-i > * { max-width: 70rem; }
 .testata-i .occhiello { font-size: 0.75rem; font-weight: 600; color: var(--accento); margin-bottom: 0.3rem; }
 .testata-i h1 { font-size: 2rem; margin: 0 0 0.7rem; }
-.corpo-i > .spiega:nth-child(2) { font-size: 1rem; color: #c3c8cf; max-width: 52rem; margin-bottom: 1.6rem; line-height: 1.6; }
+.corpo-i > .spiega:nth-child(2) { font-size: 1rem; color: var(--testo-2); max-width: 52rem; margin-bottom: 1.6rem; line-height: 1.6; }
 
 .griglia-i { display: grid; grid-template-columns: repeat(auto-fit, minmax(21rem, 1fr)); gap: 0.9rem; align-items: start; }
 .scheda-i {
@@ -141,7 +141,7 @@ canvas.mappa.div { background: var(--carta); }
 /* tabelle */
 table.dati { border-collapse: collapse; font-size: 0.82rem; width: 100%; }
 table.dati th { text-align: left; font-weight: 500; color: var(--tenue); font-size: 0.72rem; border-bottom: 1px solid var(--linea); padding: 0.35rem 0.55rem; }
-table.dati td { padding: 0.45rem 0.55rem; border-bottom: 1px solid var(--linea); vertical-align: middle; font-variant-numeric: tabular-nums; color: #c9cdd3; }
+table.dati td { padding: 0.45rem 0.55rem; border-bottom: 1px solid var(--linea); vertical-align: middle; font-variant-numeric: tabular-nums; color: var(--testo-2); }
 table.dati td b { color: var(--testo); font-weight: 600; }
 table.dati tr:last-child td { border-bottom: 0; }
 table.dati td:first-child { white-space: nowrap; }
@@ -217,7 +217,7 @@ svg.dispersione .asse { font-size: 10px; fill: var(--tenue); text-anchor: middle
 }
 .verdetto.ko .icona { background: var(--pos); }
 .verdetto h3 { margin: 0.15rem 0 0.4rem; font-size: 1.05rem; }
-.verdetto ul { margin: 0; padding-left: 1.1rem; font-size: 0.85rem; color: #c3c8cf; line-height: 1.6; }
+.verdetto ul { margin: 0; padding-left: 1.1rem; font-size: 0.85rem; color: var(--testo-2); line-height: 1.6; }
 
 .pill { display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 0.1rem 0.5rem; border-radius: 5px; white-space: nowrap; }
 .pill.ok { color: var(--client); background: var(--client-tinta); }
@@ -240,7 +240,7 @@ table.pacchetti .gruppo-riga td { font-size: 0.68rem; font-weight: 600; text-tra
 
 pre.http {
   margin: 0.4rem 0 0; padding: 0.7rem 0.9rem; background: #0b0d10; border: 1px solid var(--linea); border-radius: 8px;
-  font-family: var(--mono); font-size: 0.75rem; line-height: 1.6; color: #c3c8cf; white-space: pre-wrap; word-break: break-all;
+  font-family: var(--mono); font-size: 0.75rem; line-height: 1.6; color: var(--testo-2); white-space: pre-wrap; word-break: break-all;
 }
 .barra-hex { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
 .barra-hex button { padding: 0.25rem 0.6rem; font-size: 0.8rem; }
@@ -256,7 +256,7 @@ pre.hexdump {
   font-family: var(--mono); font-size: 0.76rem; line-height: 1.55; overflow-x: auto;
 }
 pre.hexdump .off { color: var(--tenue); margin-right: 1.2rem; }
-pre.hexdump .hx { color: #c3c8cf; margin-right: 1.2rem; white-space: pre; }
+pre.hexdump .hx { color: var(--testo-2); margin-right: 1.2rem; white-space: pre; }
 pre.hexdump .asc { color: var(--accento); white-space: pre; }
 
 /* esito della verifica nella vista d'insieme */
@@ -318,7 +318,7 @@ pre.hexdump .asc { color: var(--accento); white-space: pre; }
 .scopo span, .osserva > span { font-size: 0.68rem; color: var(--tenue); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
 .scopo b { font-size: 0.85rem; font-weight: 500; line-height: 1.4; }
 .osserva { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.6rem 0.8rem; border-left: 3px solid var(--didattica); background: color-mix(in srgb, var(--didattica) 8%, transparent); border-radius: 0 8px 8px 0; }
-.osserva .spiega { color: #c9cdd3; }
+.osserva .spiega { color: var(--testo-2); }
 
 /* ── decifratura: il processo passo per passo ── */
 .processo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -347,7 +347,7 @@ svg.frecce { position: absolute; inset: 0; width: 100%; height: 100%; pointer-ev
 .punta.tenue { fill: var(--accento); opacity: .5; }
 .cella-pixel { fill: none; stroke: #fff; stroke-width: 1.5; }
 .percorso-pixel:empty { display: none; }
-.percorso-pixel { color: #c9cdd3; font-family: var(--mono); font-size: 0.8rem; }
+.percorso-pixel { color: var(--testo-2); font-family: var(--mono); font-size: 0.8rem; }
 
 /* ── strati: equazione dati × modello ── */
 .dati .badge { color: var(--client); background: var(--client-tinta); }

@@ -359,8 +359,16 @@ def riconosci():
                     yield _evento("calcola")
                 elif ev["evento"] == "passo":
                     passi_server.append(ev)
-                    if ev["nome"] != "ricezione":
-                        yield _evento("strato", indice=len(passi_server) - 2, nome=ev["nome"], millisecondi=ev["millisecondi"])
+                    if ev["nome"] == "ricezione":
+                        # livelli del modulo con cui il ciphertext arriva: la "batteria" di partenza
+                        yield _evento("ingresso", livello=ev["livello"])
+                    else:
+                        # livello rimasto e byte del ciphertext dopo lo strato: sono dati che
+                        # il server vede comunque (metadati pubblici e rumore), nessuna decifratura
+                        ct = base64.b64decode(ev["ciphertext"])
+                        centro = len(ct) // 2
+                        yield _evento("strato", indice=len(passi_server) - 2, nome=ev["nome"], millisecondi=ev["millisecondi"],
+                                      livello=ev["livello"], byte=len(ct), rumore=list(ct[centro : centro + 784]))
                 elif ev["evento"] == "fine":
                     ms_totale = ev["ms_totale"]
             t_rete = ms(t0)

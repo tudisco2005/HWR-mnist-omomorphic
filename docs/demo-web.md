@@ -37,6 +37,24 @@ lo finisce davvero. Non ci sono timer né animazioni ripetute. Esempio misurato:
 
 All'apertura e dopo Cancella è attivo **Disegna**.
 
+## Elementi animati
+
+| elemento | cosa mostra |
+|---|---|
+| **Pacchetto in viaggio** | a "Invia" e "Restituisce" un blocco scorre lungo la freccia: lucchetto chiuso in modalità cifrata, aperto in chiaro |
+| **Rumore per strato** | il quadrato "solo rumore" del server si aggiorna dopo ogni strato con 784 byte reali del ciphertext intermedio; l'etichetta in alto a sinistra dice a quale passo appartengono ("ricevuto", "dopo conv", …) |
+| **Livelli CKKS** | sotto la pipeline, 7 tacche: una per ogni primo della catena del modulo. A ogni strato si spengono quelle consumate (conv 2, poi una per x², fc1, x², fc2), fino a 1. Nascosta in modalità in chiaro |
+
+Livello e byte dei ciphertext intermedi sono dati che il server vede comunque:
+mostrarli non richiede di decifrare nulla.
+
+## Tema chiaro
+
+Il pulsante con il sole (o il tasto `T`) passa al tema chiaro, pensato per i
+proiettori in aule illuminate, dove i temi scuri si slavano. Disegno, anteprime e
+rumore restano su fondo nero, perché sono immagini di dati. La scelta viene
+ricordata dal browser e vale anche per l'ispettore.
+
 ## Modalità presentazione
 
 Il pulsante **Presentazione** (o il tasto `P`) fa fermare la demo dopo ogni fase,
@@ -70,6 +88,7 @@ vedrebbe cifre con proporzioni e posizioni diverse da quelle che ha imparato.
 | `E` | carica una cifra a caso dal test set MNIST (utile se il disegno dal vivo non viene bene) |
 | `I` | apri l'[ispettore](ispettore.md) |
 | `P` | attiva o disattiva la modalità presentazione |
+| `T` | tema chiaro / scuro |
 | `Canc`, `Backspace`, `Esc` | cancella |
 
 Dopo un riconoscimento ogni elemento della pagina è cliccabile e apre la fase

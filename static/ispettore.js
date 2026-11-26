@@ -88,10 +88,11 @@ function colore(v, scala, lo, hi, m) {
     const g = Math.round(255 * Math.max(0, Math.min(1, t)));
     return [g, g, g, 255];
   }
-  // divergente: blu per i negativi, il fondo scuro per lo zero, rosso per i positivi
+  // divergente: blu per i negativi, il colore del fondo per lo zero, rosso per i positivi
   const t = Math.max(-1, Math.min(1, v / m));
-  const base = [28, 32, 38];
-  const fine = t >= 0 ? [239, 143, 143] : [127, 168, 255];
+  const luce = document.documentElement.dataset.tema === "luce"; // tema chiaro: lo zero è chiaro
+  const base = luce ? [243, 244, 247] : [28, 32, 38];
+  const fine = t >= 0 ? (luce ? [201, 67, 61] : [239, 143, 143]) : (luce ? [47, 98, 207] : [127, 168, 255]);
   const a = Math.abs(t);
   return [0, 1, 2].map((k) => Math.round(base[k] + (fine[k] - base[k]) * a)).concat(255);
 }

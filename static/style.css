@@ -16,7 +16,27 @@
   --accento-tinta: color-mix(in srgb, var(--accento) 14%, transparent);
   --raggio: 12px;
   --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  --testo-2: #c3c8cf; /* testo secondario dell'ispettore */
   color-scheme: dark;
+}
+/* Tema chiaro per il proiettore: stessi ruoli, contrasti pensati per una sala illuminata.
+   Le immagini (disegno, pixel, rumore) restano su fondo nero: sono dati, non decorazione. */
+:root[data-tema="luce"] {
+  --sfondo: #eef0f3;
+  --carta: #ffffff;
+  --carta-2: #f3f4f7;
+  --testo: #1b1f24;
+  --tenue: #5d6570;
+  --linea: #d5d9df;
+  --barra: #dfe3e8;
+  --accento: #4f5fd6;
+  --client: #12936a;
+  --server: #c8650f;
+  --testo-2: #39404a;
+  --didattica: #7a4bd0;
+  --pos: #c9433d;
+  --neg: #2f62cf;
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -255,3 +275,56 @@ button.presenta {
   padding: 0.4rem 0.8rem; border-radius: 9px;
 }
 button.presenta[aria-pressed="true"] { background: var(--accento-tinta); border-color: var(--accento); color: var(--testo); }
+
+/* ── tema chiaro / scuro ── */
+button.tema svg.luna, :root[data-tema="luce"] button.tema svg.sole { display: none; }
+:root[data-tema="luce"] button.tema svg.luna { display: block; }
+button.tema { align-self: auto; height: 2.1rem; width: 2.1rem; border-radius: 9px; }
+
+/* ── pacchetto che viaggia lungo la freccia ── */
+.pacchetto { position: relative; }
+.viaggio {
+  position: absolute; top: 0.45rem; z-index: 2; pointer-events: none;
+  display: grid; place-items: center; width: 1.7rem; height: 1.3rem; border-radius: 5px;
+  background: var(--accento); color: var(--sfondo);
+  box-shadow: 0 0 0 4px var(--accento-tinta), 0 0 18px var(--accento-tinta);
+  animation: 1.1s cubic-bezier(.45, 0, .25, 1) both;
+}
+.viaggio svg { width: 0.85rem; height: 0.85rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.viaggio.dx { animation-name: viaggio-dx; }
+.viaggio.sx { animation-name: viaggio-sx; }
+@keyframes viaggio-dx {
+  from { left: -2.4rem; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; }
+  to { left: calc(100% + 0.7rem); opacity: 0; }
+}
+@keyframes viaggio-sx {
+  from { left: calc(100% + 0.7rem); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; }
+  to { left: -2.4rem; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .viaggio { display: none; } }
+
+/* ── rumore del server: la fase a cui appartengono i byte mostrati ── */
+.sovrapposto-rumore { position: relative; }
+.fase-rumore {
+  position: absolute; left: 0.4rem; top: 0.4rem;
+  font: 600 0.72rem var(--mono); color: #fff; background: rgba(0, 0, 0, .7);
+  padding: 0.05rem 0.4rem; border-radius: 4px;
+}
+.fase-rumore:empty { display: none; }
+
+/* ── batteria dei livelli CKKS ── */
+.livelli { display: flex; align-items: center; gap: 0.7rem; font-size: 0.82rem; color: var(--tenue); margin-top: -0.4rem; }
+.livelli + .nota { margin-top: -0.55rem; } /* batteria e nota fanno blocco: la pagina resta in una schermata */
+.livelli-nome { white-space: nowrap; }
+.tacche { flex: 1; display: flex; gap: 4px; }
+.tacche i { flex: 1; height: 0.7rem; border-radius: 3px; background: var(--server); transition: background .4s; }
+.tacche i.spesa { background: var(--barra); }
+.tacche i.appena { animation: spegni 1s ease; }
+@keyframes spegni {
+  from { background: var(--server); box-shadow: 0 0 0 3px var(--server-tinta); }
+  60% { box-shadow: 0 0 0 3px var(--server-tinta); }
+}
+.livelli-num { white-space: nowrap; font-family: var(--mono); font-size: 0.8rem; }
+.livelli-num b { color: var(--server); font-weight: 600; }
+/* in chiaro non c'è nessun modulo da consumare */
+body.modo-chiaro .livelli { display: none; }

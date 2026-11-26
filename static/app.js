@@ -114,6 +114,40 @@ function inCoda(sorgente) {
   })();
 }
 
+// ───────────── tema chiaro (proiettore) / scuro ─────────────
+function impostaTema(luce) {
+  if (luce) document.documentElement.dataset.tema = "luce";
+  else delete document.documentElement.dataset.tema;
+  try { localStorage.setItem("tema", luce ? "luce" : ""); } catch {}
+  $("tema").setAttribute("aria-pressed", luce);
+  $("tema").title = luce ? "Tema scuro (T)" : "Tema chiaro per il proiettore (T)";
+  $("tema").setAttribute("aria-label", luce ? "Tema scuro" : "Tema chiaro");
+}
+const temaLuce = () => document.documentElement.dataset.tema === "luce";
+$("tema").onclick = (e) => { e.currentTarget.blur(); impostaTema(!temaLuce()); };
+
+// ───────────── pacchetto che viaggia lungo la freccia ─────────────
+const ICONA_CHIUSO = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const ICONA_APERTO = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>';
+function viaggia(pacchetto, cifrato) {
+  const c = document.createElement("span");
+  c.className = "viaggio " + (pacchetto.classList.contains("ritorno") ? "sx" : "dx");
+  c.innerHTML = cifrato ? ICONA_CHIUSO : ICONA_APERTO; // lucchetto aperto: in chiaro chiunque legge
+  pacchetto.append(c);
+  c.addEventListener("animationend", () => c.remove());
+}
+
+// ───────────── batteria dei livelli CKKS ─────────────
+// Una tacca per ogni primo del modulo: ogni moltiplicazione (con rescale) ne consuma uno.
+function livelli(n, prima = null) {
+  [...$("tacche").children].forEach((t, k) => {
+    t.classList.toggle("spesa", k >= n);
+    t.classList.toggle("appena", prima != null && k >= n && k < prima); // spente da questo strato
+  });
+  $("v-livelli").textContent = n;
+}
+let livelloAttuale = 7;
+
 // ───────────── stato dell'interfaccia ─────────────
 const FASI = ["disegna", "cifra", "invia", "calcola", "restituisce", "decifra"];
 
@@ -164,6 +198,8 @@ function azzera() {
   });
   $("v-pred").textContent = "?";
   $("v-pred").classList.add("vuoto");
+  $("fase-rumore").textContent = "";
+  livelli((livelloAttuale = 7));
   $("s-pred").textContent = "?";
   $("s-cifra").classList.add("ignota");
   $("v-verifica").innerHTML = "&nbsp;";
@@ -245,18 +281,28 @@ async function riconosci() {
           stato(chiaro ? "Invio dell'immagine in chiaro al server…" : "Invio dell'immagine cifrata al server…");
           $("v-ct").textContent = dim(ev.byte);
           $("p-ct").classList.add("visto");
+          viaggia($("p-ct"), !chiaro);
           await pausa();
           break;
         case "calcola": // il server ha ricevuto tutto il corpo e inizia a calcolare
           fase("calcola", true);
           stato(chiaro ? "Il server calcola sull'immagine in chiaro…" : "Il server calcola sul ciphertext…");
           pixel($("rumore"), ultimoRumore);
+          $("fase-rumore").textContent = chiaro ? "" : "ricevuto";
           voci[0].classList.add("lavora");
           await pausa();
+          break;
+        case "ingresso": // il server ha deserializzato il ciphertext: livelli di partenza
+          livelli((livelloAttuale = ev.livello));
           break;
         case "strato": { // il server ha finito uno strato
           voci[ev.indice].classList.replace("lavora", "fatto");
           voci[ev.indice].querySelector("i").textContent = tempo(ev.millisecondi);
+          if (ev.livello != null) { livelli(ev.livello, livelloAttuale); livelloAttuale = ev.livello; }
+          if (ev.rumore) { // i byte del ciphertext dopo questo strato: diversi, ma sempre rumore
+            pixel($("rumore"), ev.rumore);
+            $("fase-rumore").textContent = "dopo " + ev.nome;
+          }
           await pausa();
           if (voci[ev.indice + 1]) voci[ev.indice + 1].classList.add("lavora"); // dopo la pausa, non durante
           break;
@@ -266,6 +312,7 @@ async function riconosci() {
           stato(chiaro ? "I punteggi tornano al client…" : "I punteggi cifrati tornano al client…");
           $("v-ris").textContent = dim(ev.byte);
           $("p-ris").classList.add("visto");
+          viaggia($("p-ris"), !chiaro);
           pixel($("ris-rumore"), ev.rumore);
           await pausa();
           break;
@@ -383,6 +430,7 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (e.key.toLowerCase() === "p") return impostaPresentazione(!presentazione);
+  if (e.key.toLowerCase() === "t") return impostaTema(!temaLuce());
   if (e.key.toLowerCase() === "i") return ispeziona("prep");
   if (e.key === "Enter") { e.preventDefault(); riconosci(); }
   else if (e.key.toLowerCase() === "e") esempio();
@@ -396,3 +444,6 @@ impostaModo(salvato || "cifrato");
 let salvataPresentazione = false;
 try { salvataPresentazione = !!localStorage.getItem("presentazione"); } catch {}
 impostaPresentazione(salvataPresentazione);
+let salvatoTema = "";
+try { salvatoTema = localStorage.getItem("tema") || ""; } catch {}
+impostaTema(salvatoTema === "luce");
