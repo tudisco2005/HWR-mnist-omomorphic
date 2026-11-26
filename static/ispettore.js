@@ -1368,7 +1368,8 @@ async function mostra(i) {
     h("div", { class: "occhiello" }, nomeGruppo(f.gruppo)),
     h("h1", {}, f.passo ? `Strato ${f.titolo}` : titolo(f))
   );
-  corpo.replaceChildren(testata, ...contenuto);
+  // le pagine possono restituire null per le parti assenti in una modalità: replaceChildren li scriverebbe come testo
+  corpo.replaceChildren(testata, ...contenuto.filter((x) => x != null && x !== false));
   corpo.scrollTop = 0;
 }
 
