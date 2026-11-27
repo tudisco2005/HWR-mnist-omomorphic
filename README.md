@@ -4,7 +4,7 @@
 
 ## 1. Il punto di partenza: un classificatore MNIST
 
-![classic mnist](image.png)
+![classic mnist](docs/img/image.png)
 *Risultato del classificatore su un'immagine di test usando un architettura standard*
 
 Sono partito da un classico esercizio di intelligenza artificiale sui classificatori:
@@ -22,7 +22,7 @@ nello stesso formato.
 
 ## 2. La struttura del modello
 
-Il modello finale (`ReteCifrabile` in `modello.py`) è volutamente piccolo:
+Il modello finale è volutamente piccolo (`ReteCifrabile` in `modello.py`) cosi da ridurre il numero di operazioni necessarie:
 
 ![La rete ReteCifrabile mentre riconosce un 8: immagine in ingresso, le 4 mappe della convoluzione, i 64 neuroni di fc1 e le 10 uscite](docs/img/modello.svg)
 
@@ -30,7 +30,9 @@ Il modello finale (`ReteCifrabile` in `modello.py`) è volutamente piccolo:
 sinistra l'immagine in ingresso: il riquadro verde è una delle 64 finestre 7×7, e le
 frecce mostrano il valore che produce in ciascuna delle 4 mappe della convoluzione.
 Le linee sono i contributi più forti (peso × attivazione) verso fc1 e verso le
-uscite: verdi se spingono verso una cifra, rosa se la allontanano.*
+uscite: verdi se spingono verso una cifra, rosa se la allontanano.*  
+  
+### Struttura Effettiva
 
 | strato | uscita | parametri |
 |---|---|---:|
@@ -48,9 +50,6 @@ Le scelte fatte:
   ampio riduce già la dimensione e sostituisce il pooling, che in una rete cifrata non
   si può usare (sezione 5).
 - **x² al posto della ReLU.** La funzione di attivazione abituale, la ReLU, non è un polinomio e CKKS non la sa calcolare, quindi è stata sostituita con x² (sezione 5.2).
-- **Due strati densi.** fc1 combina le 256 caratteristiche trovate dalla convoluzione
-  in 64 neuroni; fc2 produce i 10 punteggi finali. La cifra riconosciuta è quella con
-  il punteggio più alto.
 - **Poca profondità.** In una rete normale aggiungere strati costa poco; con la
   crittografia omomorfica ogni moltiplicazione ha un costo preciso (sezione 6), quindi
   la rete è la più piccola che dà buoni risultati.
@@ -61,15 +60,15 @@ con seed fisso per avere risultati riproducibili. Dura circa un minuto su CPU.
 ## 3. Nascondere l'input al server
 
 Dopo aver verificato che l'affidabilità del modello fosse abbastanza elevata, ho
-voluto provare a **nascondere al server l'input**, cioè la cifra disegnata. Lo
-scenario è quello del *Machine Learning as a Service*: un server possiede il modello e
+voluto provare a **nascondere al server l'input**, cioè la cifra disegnata. 
+Lo scenario è quello del *Machine Learning as a Service*: un server possiede il modello e
 offre il riconoscimento come servizio, ma l'utente non vuole fargli vedere i propri
 dati.
 
 Cifrare l'immagine solo durante il trasporto (come fa HTTPS) non basta, perché il
 server dovrebbe comunque decifrarla per elaborarla. Serve invece la **crittografia
-omomorfica**, che permette di fare calcoli direttamente sui dati cifrati. Ho usato lo
-schema **CKKS**, ideato per operare su numeri reali e complessi, tramite la libreria
+omomorfica**, che permette di fare calcoli direttamente sui dati cifrati. 
+Ho usato lo schema **CKKS**, ideato per operare su numeri reali e complessi, tramite la libreria
 [TenSEAL](https://github.com/OpenMined/TenSEAL).
 
 Il sistema è diviso in due processi che comunicano solo via HTTP:
@@ -96,9 +95,9 @@ l'immagine né la cifra riconosciuta.
 CKKS (dalle iniziali di Cheon, Kim, Kim e Song, 2017) è uno schema di crittografia
 omomorfica **approssimata**. L'idea si può riassumere in quattro passi.
 
-**1. Codifica: da vettore a polinomio.** CKKS non cifra un numero alla volta, ma un
-intero vettore di numeri reali, i cui elementi si chiamano **slot**. Con i parametri
-usati qui un ciphertext contiene 8192 slot. Il vettore viene trasformato in un
+**1. Codifica: da array a polinomio.** CKKS non cifra un numero alla volta, ma un
+intero array di numeri reali, i cui elementi si chiamano **slot**. Con i parametri
+usati qui un ciphertext contiene 8192 slot. L'array viene trasformato in un
 polinomio a coefficienti interi: per non perdere i decimali, i valori vengono prima
 moltiplicati per una **scala** grande (2⁴⁰) e arrotondati.
 
@@ -122,7 +121,7 @@ in chiaro, come i pesi del modello. Sommando i prodotti con delle rotazioni si
 ottengono i prodotti scalari, e quindi gli strati di una rete neurale.
 
 **4. Decifratura.** Solo chi ha la chiave segreta può togliere il rumore e riottenere
-il vettore. Il risultato è **approssimato**: il rumore introduce un piccolo errore,
+l'array. Il risultato è **approssimato**: il rumore introduce un piccolo errore,
 che qui resta intorno a 10⁻³ sui punteggi finali, troppo piccolo per cambiare la cifra
 riconosciuta.
 
@@ -132,7 +131,7 @@ riconosciuta.
 
 Una convoluzione in chiaro fa scorrere il filtro 7×7 sull'immagine e, per ogni
 posizione, legge i 49 pixel della finestra. Sul cifrato questo non è possibile: CKKS
-vede l'immagine come un unico vettore di slot e non può "andare a prendere" il pixel
+vede l'immagine come un unico array di slot e non può "andare a prendere" il pixel
 in posizione (i, j), perché per farlo dovrebbe sapere cosa c'è dentro.
 
 Per questo ho dovuto inserire **im2col** (*image to column*), che riordina i pixel
@@ -148,17 +147,19 @@ moltiplica ogni riga per il peso corrispondente del filtro (tutte le finestre in
 con una sola moltiplicazione) e somma le 49 righe con delle rotazioni. Ogni colonna
 diventa un valore della mappa 8×8. Sono solo somme, moltiplicazioni e rotazioni.
 
-![Confronto animato: senza im2col il server elabora una finestra alla volta, con im2col tutte le 64 insieme](docs/img/im2col.gif)
+![Confronto animato: a sinistra il kernel scorre sull'immagine in chiaro una finestra alla volta, a destra im2col mette le finestre in colonna e il server le calcola tutte insieme](docs/img/im2col.gif)
 
-*Lo stesso canale della convoluzione calcolato nei due modi, con i pesi reali e la
-cifra della figura precedente. Senza im2col l'immagine cifrata è una fila di 784
-slot: per ogni finestra il server deve moltiplicare per una maschera che contiene il
-kernel in quella posizione e poi sommare tutti gli slot con 10 rotazioni. In totale
-servono 64 moltiplicazioni e 640 rotazioni per canale, e i 64 risultati finiscono in
-ciphertext separati, da ricombinare con altre maschere e un livello in più. Con
-im2col basta una moltiplicazione per tutte le finestre insieme. Poi 6 rotazioni,
-ciascuna seguita da una somma, dimezzano le righe fino a lasciarne una sola: è la
-mappa 8×8.*
+*A sinistra, in chiaro, il kernel 7×7 scorre
+sull'immagine: per ogni finestra fa 49 prodotti e una somma e riempie una cella della
+mappa 8×8. A destra, nello stesso momento, il client mette la stessa finestra nella
+colonna con lo stesso numero. In alto a destra sono indicate le cinque fasi: im2col e
+cifratura sul client, poi moltiplicazione, rotazioni e risultato sul server. Una
+volta cifrata la matrice, al server bastano una
+moltiplicazione per i pesi del kernel (ripetuti su ogni riga) e 6 rotazioni, ciascuna
+seguita da una somma, per ottenere tutti i 64 valori insieme: la mappa è identica.
+Senza im2col il server dovrebbe procedere come a sinistra, una finestra alla volta:
+64 moltiplicazioni e 640 rotazioni per canale, con i risultati sparsi in ciphertext
+separati, da ricomporre con altre maschere e un livello in più.*
 
 Riordinare i pixel non rivela nulla: la disposizione dipende solo dalla forma 28×28,
 non dal contenuto, e l'immagine viene cifrata subito dopo.
@@ -242,7 +243,8 @@ client si scambiano un evento per ogni strato completato.
 
 Un **ispettore** apre ogni fase con i dati reali dell'ultima cifra: preprocessing,
 normalizzazione, chiavi, codifica im2col, anatomia del ciphertext, pacchetti di rete,
-ogni strato e la decifratura. Per ogni strato una **vista didattica** decifra con la
+ogni strato e la decifratura. 
+Per ogni strato una **vista didattica** decifra con la
 chiave del client il risultato intermedio e lo confronta con PyTorch. È solo uno
 strumento di studio: il server non può vedere quei valori. Un selettore permette anche
 di eseguire tutto in chiaro, per confronto.
@@ -259,13 +261,37 @@ server il **contesto pubblico**: parametri e tutte le chiavi tranne quella segre
 | Rilinearizzazione | 12 MB | server | dopo una moltiplicazione tra ciphertext riporta il risultato da 3 a 2 polinomi |
 | Galois | 312 MB | server | eseguire le rotazioni degli slot |
 
-Il contesto pesa **326 MB**, per il 96% chiavi di Galois: TenSEAL ne genera una per
-ogni rotazione possibile, e le rotazioni servono sia alla convoluzione sia agli strati
-densi. Il server verifica con `is_private()` di non aver ricevuto la chiave segreta.
+Il contesto pesa **326 MB**, per il 96% chiavi di Galois, che servono alle rotazioni
+sia della convoluzione sia degli strati densi. Il server verifica con `is_private()`
+di non aver ricevuto la chiave segreta.
 
-Per questo il contesto viene inviato **una sola volta per sessione** e il server lo
-tiene in memoria. All'inizio deserializzarlo a ogni richiesta faceva salire il tempo
-per cifra da circa 4 a circa 6,8 secondi.
+**Perché pesano così tanto.** Tutto parte da un polinomio. Ha 16384 coefficienti e
+ognuno viene salvato una volta per ogni primo del modulo (8 primi), in una parola da
+8 byte:
+
+```
+1 polinomio = 16384 coefficienti × 8 primi × 8 byte = 1,05 MB
+```
+
+| oggetto | da cosa è fatto | calcolo | misurato |
+|---|---|---:|---:|
+| chiave segreta | 1 polinomio | 1,05 MB | 0,85 MB |
+| chiave pubblica | 2 polinomi | 2,1 MB | 1,7 MB |
+| ciphertext | 2 polinomi, ma su 7 primi | 1,84 MB | 1,45 MB |
+| chiave di rilinearizzazione | 7 coppie di polinomi | 7 × 2 × 1,05 = 14,7 MB | 12 MB |
+| chiavi di Galois | 26 chiavi come la precedente | 26 × 14,7 = 382 MB | 312 MB |
+
+Le chiavi di rilinearizzazione e di Galois servono a "cambiare chiave" al ciphertext
+dopo una moltiplicazione o una rotazione. Per farlo senza far esplodere il rumore,
+ognuna contiene una coppia di polinomi per ciascuno dei 7 primi del ciphertext: per
+questo pesa 14 volte un polinomio. Di chiavi di Galois ne servono 26, una per ogni
+rotazione di ±1, ±2, ±4, … ±4096 slot: tutte le altre si ottengono combinandole
+(una rotazione di 5 è una di 4 più una di 1).
+
+I valori misurati sono circa l'80% di quelli calcolati perché SEAL comprime i dati
+quando li serializza: un coefficiente modulo un primo da 40 bit occupa una parola da
+64 bit, e i bit in più si comprimono.
+
 
 ## 9. Benchmark: in chiaro contro cifrato
 
@@ -301,19 +327,19 @@ quali richiede un'operazione con una chiave di Galois. fc1, con 75% del tempo to
 
 Dire che "il server non vede l'immagine" è un'affermazione; ho voluto poterla
 verificare. Il client registra ogni pacchetto HTTP scambiato e ne calcola dimensione,
-impronta SHA-256 ed entropia. Il server risponde indicando l'impronta dei byte che ha
-ricevuto davvero, così le due parti si confermano a vicenda.
+impronta SHA-256 ed entropia. 
+Il server risponde indicando l'impronta dei byte che ha ricevuto davvero, così le due parti si confermano a vicenda.
 
 Un **rilevatore** cerca l'immagine in ogni pacchetto, in tutte le forme in cui
 potrebbe uscire: file PNG (anche in base64), i 784 byte della 28×28, singole righe di
-pixel come interi o come numeri decimali normalizzati. Per essere sicuri che il
-rilevatore funzioni, lo si applica anche al passaggio browser → client, che contiene
+pixel come interi o come numeri decimali normalizzati. 
+Per essere sicuri che il rilevatore funzioni, lo si applica anche al passaggio browser → client, che contiene
 davvero il disegno: lì deve trovarlo.
 
 | pacchetto | dimensione | entropia | immagine |
 |---|---:|---:|---|
 | browser → client | ~25 kB | 5,9 | trovata (controllo) |
-| client → server | 1,45 MB | 7,96 | assente, SHA-256 confermato |
+| client → server | 1,45 MB | 7,96 | assente |
 | server → client | ~6,7 MB | 6,0 | assente |
 
 L'entropia del ciphertext, 7,96 bit per byte, è praticamente quella di byte casuali.
