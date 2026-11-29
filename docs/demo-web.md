@@ -48,16 +48,24 @@ All'apertura e dopo Cancella è attivo **Disegna**.
 Livello e byte dei ciphertext intermedi sono dati che il server vede comunque:
 mostrarli non richiede di decifrare nulla.
 
+## Impostazioni
+
+L'ingranaggio in alto a destra apre un menu con due interruttori: **Modalità
+presentazione** e **Tema chiaro**. Si chiude con un clic fuori o con `Esc`. Quando
+la modalità presentazione è attiva, sull'ingranaggio compare un pallino, così si
+vede anche a menu chiuso. Durante un riconoscimento la modalità presentazione non
+si può cambiare.
+
 ## Tema chiaro
 
-Il pulsante con il sole (o il tasto `T`) passa al tema chiaro, pensato per i
+L'interruttore **Tema chiaro** nel menu impostazioni (o il tasto `T`) passa al tema chiaro, pensato per i
 proiettori in aule illuminate, dove i temi scuri si slavano. Disegno, anteprime e
 rumore restano su fondo nero, perché sono immagini di dati. La scelta viene
 ricordata dal browser e vale anche per l'ispettore.
 
 ## Modalità presentazione
 
-Il pulsante **Presentazione** (o il tasto `P`) fa fermare la demo dopo ogni fase,
+L'interruttore **Modalità presentazione** nel menu impostazioni (o il tasto `P`) fa fermare la demo dopo ogni fase,
 così chi presenta può spiegarla prima di andare avanti. Non compare nessun testo
 aggiuntivo: la pagina resta quella normale. Le pause sono 10: preparazione e
 cifratura, invio, ricezione sul server, i 5 strati (con il tempo reale di

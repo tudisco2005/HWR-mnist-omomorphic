@@ -31,10 +31,11 @@ PORTA = 5001
 QUI = Path(__file__).parent
 
 app = Flask(__name__)
-server = Server(QUI / "modello.pt")
+server = Server(QUI / "modello.pt")  # carica i pesi una volta, all'avvio
 
 
 def _con_impronta(risposta: Response) -> Response:
+    """Aggiunge alla risposta l'hash SHA-256 e la dimensione del corpo ricevuto."""
     risposta.headers["X-SHA256-Ricevuto"] = hashlib.sha256(request.get_data()).hexdigest()
     risposta.headers["X-Byte-Ricevuti"] = str(len(request.get_data()))
     return risposta
@@ -47,6 +48,8 @@ def info():
 
 @app.post("/contesto")
 def contesto():
+    """Registra il contesto pubblico di un client (una volta per sessione) e
+    restituisce l'id da usare nelle richieste successive."""
     t0 = time.perf_counter()
     id_client = server.registra_client(request.get_data())
     return _con_impronta(jsonify(id_client=id_client, ms=round((time.perf_counter() - t0) * 1000)))
@@ -60,6 +63,7 @@ def inferenza():
     id_client = request.headers["X-Client-Id"]
     n_finestre = int(request.headers["X-Finestre"])
 
+    # Generatore: Flask invia ogni riga appena viene prodotta, mentre il calcolo continua.
     def eventi():
         t0 = time.perf_counter()
         yield json.dumps(dict(evento="ricevuto", byte=len(ciphertext))) + "\n"
@@ -121,9 +125,8 @@ def modello():
 if __name__ == "__main__":
     from werkzeug.serving import WSGIRequestHandler
 
-    # HTTP/1.1: le risposte in streaming usano il chunked encoding, quindi ogni
-    # evento arriva al client appena prodotto (con HTTP/1.0 il client lo
-    # leggerebbe solo a risposta completa).
+    # HTTP/1.1: le risposte in streaming usano il chunked encoding, 
+    # quindi ogni evento arriva al client appena prodotto
     WSGIRequestHandler.protocol_version = "HTTP/1.1"
     print(f"Server FHE in ascolto su http://127.0.0.1:{PORTA} (PID {os.getpid()})")
     app.run(host="127.0.0.1", port=PORTA, debug=False, threaded=True)

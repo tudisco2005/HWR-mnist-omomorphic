@@ -75,8 +75,10 @@ function impostaPresentazione(attiva) {
   presentazione = attiva;
   try { localStorage.setItem("presentazione", attiva ? "1" : ""); } catch {}
   $("presenta").setAttribute("aria-pressed", attiva);
+  $("presenta").setAttribute("aria-checked", attiva);
+  $("impostazioni").classList.toggle("presentazione", attiva); // pallino sull'ingranaggio
 }
-$("presenta").onclick = (e) => { e.currentTarget.blur(); impostaPresentazione(!presentazione); };
+$("presenta").onclick = () => impostaPresentazione(!presentazione);
 
 // In presentazione aspetta chi presenta; altrimenti prosegue subito.
 function pausa() {
@@ -120,11 +122,23 @@ function impostaTema(luce) {
   else delete document.documentElement.dataset.tema;
   try { localStorage.setItem("tema", luce ? "luce" : ""); } catch {}
   $("tema").setAttribute("aria-pressed", luce);
-  $("tema").title = luce ? "Tema scuro (T)" : "Tema chiaro per il proiettore (T)";
-  $("tema").setAttribute("aria-label", luce ? "Tema scuro" : "Tema chiaro");
+  $("tema").setAttribute("aria-checked", luce);
 }
 const temaLuce = () => document.documentElement.dataset.tema === "luce";
-$("tema").onclick = (e) => { e.currentTarget.blur(); impostaTema(!temaLuce()); };
+$("tema").onclick = () => impostaTema(!temaLuce());
+
+// ───────────── menu impostazioni (ingranaggio) ─────────────
+const menuAperto = () => !$("menu-impostazioni").hidden;
+function apriMenu(apri) {
+  $("menu-impostazioni").hidden = !apri;
+  $("impostazioni").setAttribute("aria-expanded", apri);
+  // durante un riconoscimento la modalità presentazione non si può cambiare
+  $("presenta").disabled = occupato;
+  if (apri) $("presenta").focus({ preventScroll: true });
+}
+$("impostazioni").onclick = (e) => { e.stopPropagation(); apriMenu(!menuAperto()); };
+$("menu-impostazioni").onclick = (e) => e.stopPropagation();
+document.addEventListener("click", () => { if (menuAperto()) apriMenu(false); }); // clic fuori: chiude
 
 // ───────────── pacchetto che viaggia lungo la freccia ─────────────
 const ICONA_CHIUSO = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -423,6 +437,10 @@ $("esempio").onclick = esempio;
 $("cancella").onclick = cancella;
 document.addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT" || document.body.classList.contains("ispeziona")) return;
+  // menu impostazioni aperto: Esc lo chiude (senza cancellare il disegno)
+  if (menuAperto() && e.key === "Escape") { apriMenu(false); $("impostazioni").focus(); return; }
+  // Invio/Spazio su una voce del menu: attivano la voce, non "Riconosci"
+  if (e.target.closest?.(".menu-impostazioni") && ["Enter", " "].includes(e.key)) return;
   // presentazione in corso: → Spazio PagGiù Invio vanno avanti (anche dai telecomandi), Esc salta alla fine
   if (occupato && presentazione) {
     if (["ArrowRight", "ArrowDown", " ", "PageDown", "Enter"].includes(e.key)) { e.preventDefault(); avanti(); }

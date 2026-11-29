@@ -1,8 +1,8 @@
-# Riconoscere cifre scritte a mano senza guardarle
+# HWR Omomorphic: Riconoscere cifre scritte a mano senza guardarle
 
-**Relazione di progetto: inferenza di una rete neurale su immagini cifrate con lo schema omomorfico CKKS**
+**Progetto: inferenza di una rete neurale su immagini cifrate con lo schema omomorfico CKKS**
 
-## 1. Il punto di partenza: un classificatore MNIST
+## 1. Punto di partenza: un classificatore MNIST
 
 ![classic mnist](docs/img/image.png)
 *Risultato del classificatore su un'immagine di test usando un architettura standard*

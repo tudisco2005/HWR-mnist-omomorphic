@@ -41,6 +41,8 @@ def _scarica(nome: str) -> Path:
 
 
 def _leggi_immagini(percorso: Path) -> np.ndarray:
+    # Formato IDX: intestazione di 4 interi big endian (numero magico, quante
+    # immagini, righe, colonne), poi i pixel uno dopo l'altro, un byte ciascuno.
     with gzip.open(percorso, "rb") as f:
         magic, n, righe, colonne = struct.unpack(">IIII", f.read(16))
         assert magic == 2051, "file immagini MNIST non valido"
@@ -62,5 +64,9 @@ def carica(parte: str = "train"):
 
 
 def normalizza(immagini_uint8: np.ndarray) -> np.ndarray:
-    """uint8 [0, 255] -> float32 normalizzato come in fase di training."""
+    """uint8 [0, 255] -> float32 normalizzato come in fase di training.
+
+    Lo sfondo nero diventa circa -0,42 e il tratto bianco circa 2,8: valori
+    centrati sullo zero aiutano il training. La stessa normalizzazione va
+    applicata a ogni immagine prima di cifrarla."""
     return ((immagini_uint8.astype(np.float32) / 255.0) - MEDIA) / DEV_STD

@@ -268,18 +268,52 @@ kbd {
   .riga { flex-wrap: wrap; }
 }
 
-/* ── modalità presentazione ── */
+/* ── impostazioni: modalità presentazione e tema ── */
 .comandi-testa { display: flex; align-items: center; gap: 0.5rem; }
-button.presenta {
-  font: inherit; font-size: 0.82rem; font-weight: 600;
-  padding: 0.4rem 0.8rem; border-radius: 9px;
+.impostazioni { position: relative; }
+button.ingranaggio { align-self: auto; height: 2.1rem; width: 2.1rem; border-radius: 9px; position: relative; }
+button.ingranaggio svg { transition: transform 0.3s ease; }
+button.ingranaggio[aria-expanded="true"] { border-color: var(--accento); color: var(--testo); }
+button.ingranaggio[aria-expanded="true"] svg { transform: rotate(45deg); }
+/* pallino: la modalità presentazione è attiva anche a menu chiuso */
+button.ingranaggio.presentazione::after {
+  content: ""; position: absolute; top: -3px; right: -3px;
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--accento); border: 2px solid var(--sfondo);
 }
-button.presenta[aria-pressed="true"] { background: var(--accento-tinta); border-color: var(--accento); color: var(--testo); }
-
-/* ── tema chiaro / scuro ── */
-button.tema svg.luna, :root[data-tema="luce"] button.tema svg.sole { display: none; }
-:root[data-tema="luce"] button.tema svg.luna { display: block; }
-button.tema { align-self: auto; height: 2.1rem; width: 2.1rem; border-radius: 9px; }
+.menu-impostazioni {
+  position: absolute; top: calc(100% + 0.45rem); right: 0; z-index: 30;
+  width: 19.5rem; padding: 0.35rem;
+  background: var(--carta); border: 1px solid var(--linea); border-radius: var(--raggio);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+  display: flex; flex-direction: column; gap: 0.15rem;
+}
+.menu-impostazioni[hidden] { display: none; }
+.menu-impostazioni .voce {
+  display: flex; align-items: center; gap: 0.6rem; width: 100%;
+  font: inherit; text-align: left; color: var(--testo);
+  background: transparent; border: 0; border-radius: 8px; padding: 0.55rem 0.6rem; cursor: pointer;
+}
+.menu-impostazioni .voce:hover, .menu-impostazioni .voce:focus-visible { background: var(--accento-tinta); }
+.voce-testo { flex: 1; display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.voce-testo b { font-size: 0.85rem; font-weight: 600; }
+.voce-testo small { font-size: 0.72rem; color: var(--tenue); }
+.menu-impostazioni kbd { font-size: 0.7rem; }
+.interruttore {
+  flex: none; position: relative; width: 2.1rem; height: 1.2rem; border-radius: 999px;
+  background: var(--barra); transition: background 0.2s;
+}
+.interruttore::after {
+  content: ""; position: absolute; top: 0.15rem; left: 0.15rem;
+  width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--testo);
+  transition: transform 0.2s;
+}
+.voce[aria-pressed="true"] .interruttore { background: var(--accento); }
+.voce[aria-pressed="true"] .interruttore::after { transform: translateX(0.9rem); background: #fff; }
+.menu-impostazioni .voce:disabled { opacity: 0.5; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  button.ingranaggio svg, .interruttore, .interruttore::after { transition: none; }
+}
 
 /* ── pacchetto che viaggia lungo la freccia ── */
 .pacchetto { position: relative; }

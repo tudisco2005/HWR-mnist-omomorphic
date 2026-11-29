@@ -34,13 +34,20 @@ SCALA = 2**40
 
 class Client:
     def __init__(self):
+        # Il contesto contiene i parametri CKKS e tutte le chiavi. Alla creazione
+        # TenSEAL genera chiave segreta, chiave pubblica e chiavi di
+        # rilinearizzazione; le chiavi di Galois vanno chieste a parte.
         self.contesto = ts.context(
             ts.SCHEME_TYPE.CKKS,
             poly_modulus_degree=GRADO_POLINOMIO,
             coeff_mod_bit_sizes=BIT_MODULO,
         )
+        # Scala di codifica: ogni valore reale viene moltiplicato per 2^40 e
+        # arrotondato a intero, così i decimali sopravvivono alla codifica.
         self.contesto.global_scale = SCALA
-        self.contesto.generate_galois_keys()  # servono al server per le rotazioni
+        # 26 chiavi (rotazioni di ±1, ±2, ±4, … slot), circa 312 MB: servono al
+        # server per le rotazioni della convoluzione e dei prodotti matrice-vettore.
+        self.contesto.generate_galois_keys()
 
     def contesto_pubblico(self) -> bytes:
         """Contesto SENZA chiave segreta: è tutto ciò che il server riceve."""
@@ -58,12 +65,20 @@ class Client:
         una colonna, così il server può calcolare la convoluzione con sole
         moltiplicazioni slot-per-slot e rotazioni.
         """
+        # Una sola chiamata fa tre cose, tutte sul client:
+        #   1. riordino im2col: 64 finestre 7x7 (stride 3) → matrice 49 x 64,
+        #      completata con zeri a 64 x 64 = 4096 valori, letta riga per riga;
+        #   2. codifica: l'array diventa un polinomio (valori × scala);
+        #   3. cifratura con la chiave pubblica.
+        # n_finestre (64) dipende solo dalla forma 28x28: può viaggiare in chiaro.
         cifrata, n_finestre = ts.im2col_encoding(
             self.contesto, immagine.tolist(), KERNEL, KERNEL, STRIDE
         )
         return cifrata.serialize(), n_finestre
 
     def decifra(self, risultato: bytes) -> np.ndarray:
+        # Serve la chiave segreta, che è solo qui. Il risultato è approssimato:
+        # l'errore introdotto da CKKS resta intorno a 1e-3.
         vettore = ts.ckks_vector_from(self.contesto, risultato)
         return np.array(vettore.decrypt())
 
@@ -113,18 +128,22 @@ class Server:
         modello.load_state_dict(torch.load(percorso_pesi, map_location="cpu", weights_only=True))
         modello.eval()
         self.modello = modello
-        # Pesi in chiaro, nel formato atteso da TenSEAL
-        self.kernel = modello.conv1.weight.data.view(-1, KERNEL, KERNEL).tolist()
+        # Pesi in chiaro, nel formato atteso da TenSEAL. I pesi sono del server:
+        # non vengono mai cifrati, si moltiplicano direttamente con il ciphertext.
+        # kernel: 4 filtri 7x7 (uno per canale).
+        self.kernel =modello.conv1.weight.data.view(-1, KERNEL, KERNEL).tolist()
         self.bias_conv = modello.conv1.bias.data.tolist()
         # Il bias di fc1 viene inglobato nella matrice. Sommare un vettore in
         # chiaro all'uscita di mm() rompe la disposizione degli slot che il
         # mm() successivo si aspetta (errore ~0,5 sui punteggi). Il server
         # aggiunge quindi all'input un blocco di 64 slot costanti a 1
         # (1² = 1, sopravvive al quadrato) e 64 righe extra pari a b1/64.
-        w1 = modello.fc1.weight.T.data
+        # Le matrici sono trasposte (.T): TenSEAL calcola vettore × matrice
+        # (x @ W), mentre PyTorch memorizza i pesi come W @ x.
+        w1 = modello.fc1.weight.T.data  # 256 x 64
         b1 = modello.fc1.bias.data
-        self.w1 = torch.cat([w1, (b1 / NASCOSTI).repeat(NASCOSTI, 1)]).tolist()
-        self.w2 = modello.fc2.weight.T.data.tolist()
+        self.w1 = torch.cat([w1, (b1 / NASCOSTI).repeat(NASCOSTI, 1)]).tolist()  # 320 x 64
+        self.w2 = modello.fc2.weight.T.data.tolist()  # 64 x 10
         self.b2 = modello.fc2.bias.data.tolist()
         self.contesti = {}  # id client -> contesto pubblico deserializzato
 
@@ -132,6 +151,7 @@ class Server:
         """Il contesto pubblico (centinaia di MB per via delle chiavi di
         Galois) si invia una volta sola; poi bastano i ciphertext."""
         contesto = ts.context_from(contesto_pubblico)
+        # Controllo di sicurezza: un contesto "privato" conterrebbe la chiave segreta.
         assert not contesto.is_private(), "il server non deve mai avere la chiave segreta"
         id_client = uuid.uuid4().hex
         self.contesti[id_client] = contesto
@@ -153,16 +173,29 @@ class Server:
         yield passo("ricezione", "Deserializza il ciphertext ricevuto dal client", x)
         t = time.perf_counter()  # il tempo speso da chi consuma il generatore non conta
 
+        # ── conv: per ogni canale, 1 moltiplicazione per il kernel ripetuto su
+        # ogni riga + 6 rotazioni con somma che sommano le 49 righe. Restano 64
+        # valori in fila (uno per finestra), a cui si somma il bias del canale.
         canali = [x.conv2d_im2col(k, n_finestre) + b for k, b in zip(self.kernel, self.bias_conv)]
-        uno = canali[0] * 0 + 1  # blocco costante per il bias di fc1 (vedi __init__)
+        # Blocco di 64 valori pari a 1, per il bias di fc1 (vedi __init__).
+        # Moltiplicare per 0 consuma un livello: per questo conv ne usa due.
+        uno = canali[0] * 0 + 1
+        # I blocchi vengono messi uno dopo l'altro (con rotazioni) in un solo
+        # ciphertext: 4 canali × 64 + 64 uni = 320 valori. L'ordine canale per
+        # canale coincide con il flatten di PyTorch, quindi fc1 funziona uguale.
         x = ts.CKKSVector.pack_vectors(canali + [uno])
         yield passo("conv", "Convoluzione 7x7, stride 3, 4 canali → 256 valori", x)
         t = time.perf_counter()
 
+        # ── x²: ciphertext × ciphertext. Il prodotto ha 3 polinomi: la
+        # rilinearizzazione lo riporta a 2, il rescale consuma un livello.
         x.square_()
         yield passo("x²", "Attivazione quadratica (al posto della ReLU)", x)
         t = time.perf_counter()
 
+        # ── fc1: prodotto vettore × matrice in chiaro con il metodo delle
+        # diagonali (moltiplicazioni slot per slot + rotazioni). 1 livello.
+        # È lo strato più lento, per via delle tante rotazioni.
         x = x.mm(self.w1)
         yield passo("fc1", "Strato denso 256 → 64 (prodotto matrice-vettore)", x)
         t = time.perf_counter()
@@ -171,6 +204,8 @@ class Server:
         yield passo("x²", "Attivazione quadratica", x)
         t = time.perf_counter()
 
+        # ── fc2: ultimo prodotto, poi il bias si somma in chiaro (una somma non
+        # consuma livelli). Resta un solo primo nella catena del modulo.
         x = x.mm(self.w2) + self.b2
         yield passo("fc2", "Strato denso 64 → 10: i punteggi delle 10 cifre", x)
 

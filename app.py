@@ -177,12 +177,14 @@ def prepara_come_mnist(data_url: str):
     """Disegno del canvas → immagine 28x28 uint8 con lo stile di MNIST:
     cifra bianca su nero, ridimensionata in un riquadro 20x20 e centrata
     sul baricentro dei pixel. Restituisce anche le fasi intermedie."""
+    # 1. data URL del canvas → PNG → scala di grigi su fondo nero
     grezzo = base64.b64decode(data_url.split(",", 1)[1])
     img = Image.open(io.BytesIO(grezzo)).convert("RGBA")
     sfondo = Image.new("RGBA", img.size, (0, 0, 0, 255))
     a = np.array(Image.alpha_composite(sfondo, img).convert("L"), dtype=np.float32)
     originale = a.shape
 
+    # 2. ritaglio sul riquadro dei pixel accesi (soglia 30 per ignorare l'antialiasing)
     righe, colonne = np.nonzero(a > 30)
     if len(righe) == 0:
         return None, None
@@ -190,17 +192,19 @@ def prepara_come_mnist(data_url: str):
     a = a[righe.min() : righe.max() + 1, colonne.min() : colonne.max() + 1]
     ritaglio = a.copy()
 
+    # 3. riduzione a 20 px sul lato lungo, mantenendo le proporzioni (come in MNIST)
     h, w = a.shape
     fattore = 20.0 / max(h, w)
     nuova = (max(1, round(w * fattore)), max(1, round(h * fattore)))
     piccola = np.array(Image.fromarray(a.astype(np.uint8)).resize(nuova, Image.LANCZOS), dtype=np.float32)
 
+    # 4. inserimento al centro di una griglia 28x28 nera
     tela = np.zeros((28, 28), dtype=np.float32)
     y0, x0 = (28 - piccola.shape[0]) // 2, (28 - piccola.shape[1]) // 2
     tela[y0 : y0 + piccola.shape[0], x0 : x0 + piccola.shape[1]] = piccola
     incollata = tela.copy()
 
-    # sposta il baricentro al centro (14, 14), come nel dataset originale
+    # 5. sposta il baricentro al centro (14, 14), come nel dataset originale
     massa = tela.sum()
     yy, xx = np.indices(tela.shape)
     by, bx = (yy * tela).sum() / massa, (xx * tela).sum() / massa
@@ -295,7 +299,9 @@ def inferenza_in_streaming(ciphertext: bytes, n_finestre: int):
     )
     p_req["conferma"] = risposta.headers.get("X-SHA256-Ricevuto") == p_req["sha256"]
 
-    ricevuti = bytearray()
+    # Lettura del flusso NDJSON: i blocchi di rete non coincidono con le righe,
+    # quindi si accumulano i byte e si emette un evento a ogni "\n" completo.
+    ricevuti = bytearray()  # tutta la risposta, per registrarla alla fine
     riga = bytearray()
     for blocco in risposta.iter_content(chunk_size=None):
         ricevuti += blocco
@@ -319,8 +325,13 @@ def inferenza_in_streaming(ciphertext: bytes, n_finestre: int):
 
 @app.post("/api/riconosci")
 def riconosci():
-    """Risponde in streaming: un evento per ogni fase reale, nell'ordine in cui avviene."""
+    """Risponde in streaming: un evento per ogni fase reale, nell'ordine in cui avviene.
+
+    Eventi: cifra → cifrato → invia → calcola → ingresso → strato (×5) →
+    restituisce → decifra → risultato. Il browser aggiorna la pagina a ognuno."""
     registro.giro += 1
+    # Il passaggio browser → client contiene il disegno: lo si registra come
+    # pacchetto di controllo, per dimostrare che il rilevatore lo trova.
     registro.aggiungi(
         corpo=request.get_data(),
         zona="locale",
@@ -379,8 +390,9 @@ def riconosci():
             # ── CLIENT: decifratura ──
             yield _evento("decifra")
             t0 = time.perf_counter()
-            punteggi = client.decifra(risultato)
+            punteggi = client.decifra(risultato)  # 10 punteggi, uno per cifra
             t_decifra = ms(t0)
+            # cerca l'immagine in tutti i pacchetti di questo giro (deve risultare assente)
             registro.analizza_giro(img_uint8, img)
 
             # ── VISTA DIDATTICA: il client decifra anche i passaggi intermedi ──
@@ -404,9 +416,11 @@ def riconosci():
                 passi.append(d)
 
             chiaro = rif["fc2"]
+            # softmax: punteggi → probabilità (calcolata sul client, dopo la decifratura)
             probabilita = np.exp(punteggi - punteggi.max())
             probabilita /= probabilita.sum()
 
+            # tutti i dati per la pagina e per l'ispettore
             yield _evento("risultato", dati=dict(
                 pixel=img_uint8.flatten().tolist(),
                 sessione=SESSIONE,

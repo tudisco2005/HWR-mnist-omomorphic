@@ -21,6 +21,8 @@ def main():
     immagini = normalizza(immagini[:N])
     etichette = etichette[:N]
 
+    # Client e server nello stesso processo, ma si scambiano solo bytes
+    # serializzati, esattamente come nella demo con due processi.
     client = Client()
     server = Server(Path(__file__).parent / "modello.pt")
     id_client = server.registra_client(client.contesto_pubblico())
@@ -29,11 +31,14 @@ def main():
     errore_max = 0.0
     inizio = time.perf_counter()
     barra = tqdm(zip(immagini, etichette), total=N, desc="Inferenza cifrata", unit="img")
+    
     for i, (img, y) in enumerate(barra, 1):
+        # cifra (client) → inferenza sul cifrato (server) → decifra (client)
         ct, n_finestre = client.cifra(img)
         punteggi = client.decifra(server.inferenza(id_client, ct, n_finestre).risultato)
-        chiaro = server.inferenza_in_chiaro(img)
+        chiaro = server.inferenza_in_chiaro(img)  # riferimento senza cifratura
 
+        # le due inferenze devono dare la stessa cifra; lo scarto misura l'errore CKKS
         giuste_cifrate += int(punteggi.argmax() == y)
         giuste_chiaro += int(chiaro.argmax() == y)
         concordi += int(punteggi.argmax() == chiaro.argmax())

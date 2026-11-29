@@ -30,15 +30,19 @@ def entropia(dati: bytes) -> float:
 
 
 def cerca_immagine(corpo: bytes, img_uint8: np.ndarray, img_norm: np.ndarray) -> list[dict]:
-    righe = [r for r in range(28) if np.count_nonzero(img_uint8[r]) >= 4]  # righe con tratti della cifra
+    """Cerca nel corpo l'immagine in tutte le forme note; un controllo per forma."""
+    # Si cercano solo le righe con tratti della cifra: una riga quasi tutta nera
+    # (28 byte a zero) comparirebbe per caso in qualunque corpo, falso positivo.
+    righe = [r for r in range(28) if np.count_nonzero(img_uint8[r]) >= 4]
 
     def righe_trovate(converti) -> int:
+        # quante righe, convertite in byte con "converti", compaiono nel corpo
         return sum(1 for r in righe if converti(r) in corpo)
 
     controlli = [
         ("File PNG", "firma 89 50 4E 47 0D 0A 1A 0A", b"\x89PNG\r\n\x1a\n" in corpo),
         ("PNG in base64 (data URL)", "testo iVBORw0KGgo", b"iVBORw0KGgo" in corpo),
-        ("Immagine 28×28 intera (uint8)", "784 byte consecutivi", img_uint8.tobytes() in corpo),
+        ("Immagine 28x28 intera (uint8)", "784 byte consecutivi", img_uint8.tobytes() in corpo),
     ]
     for nome, descr, conv in [
         ("Righe di pixel (uint8)", "28 byte per riga", lambda r: img_uint8[r].tobytes()),
@@ -51,6 +55,9 @@ def cerca_immagine(corpo: bytes, img_uint8: np.ndarray, img_norm: np.ndarray) ->
 
 
 class Registro:
+    """Tutti i pacchetti della sessione: metadati in `pacchetti`, byte in `corpi`.
+    Un "giro" è un riconoscimento; si tengono i corpi degli ultimi giri."""
+
     def __init__(self):
         self.pacchetti: list[dict] = []
         self.corpi: dict[int, bytes] = {}
@@ -84,12 +91,15 @@ class Registro:
         return p
 
     def analizza_giro(self, img_uint8: np.ndarray, img_norm: np.ndarray):
+        """A fine riconoscimento, cerca l'immagine in ogni pacchetto del giro."""
         for p in self.pacchetti:
             if p["giro"] == self.giro and p["id"] in self.corpi:
                 p["controlli"] = cerca_immagine(self.corpi[p["id"]], img_uint8, img_norm)
 
     def _sfoltisci(self):
-        giri = sorted({p["giro"] for p in self.pacchetti if p["giro"] > 0})
+        # Elimina i giri più vecchi per non accumulare memoria (ogni giro pesa
+        # alcuni MB); il giro 0, quello dell'avvio, resta sempre.
+        giri =sorted({p["giro"] for p in self.pacchetti if p["giro"] > 0})
         vecchi = set(giri[:-GIRI_CONSERVATI])
         for p in [p for p in self.pacchetti if p["giro"] in vecchi]:
             self.corpi.pop(p["id"], None)
