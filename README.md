@@ -365,9 +365,9 @@ vera e propria dipende da CKKS e dai parametri scelti.
 - **Verifica cifrata parziale.** Provata su 100 immagini; l'intero test set
   richiederebbe circa 10 ore.
 
-Elenco completo in [Limiti e sviluppi](docs/limiti.md).
+---
 
-## 12. Come provarlo
+## Come provarlo
 
 Serve Python 3.11 (testato su Windows 11).
 
@@ -395,7 +395,7 @@ l'ispettore, `Esc` cancella.
 | `valuta_cifrato.py` | confronto tra inferenza cifrata e in chiaro |
 | `static/` | interfaccia web e ispettore |
 
-## 13. Documentazione di dettaglio
+## Documentazione di dettaglio
 
 | documento | contenuto |
 |---|---|
@@ -406,8 +406,6 @@ l'ispettore, `Esc` cancella.
 | [Ispettore](docs/ispettore.md) | le 13 pagine di dettaglio, una per fase |
 | [Verifica di rete](docs/verifica-di-rete.md) | registro dei pacchetti, rilevatore, conferma SHA-256 |
 | [API](docs/api.md) | endpoint HTTP del server e del client |
-| [Decisioni e problemi risolti](docs/decisioni.md) | le scelte progettuali e perché |
-| [Limiti e sviluppi](docs/limiti.md) | cosa non fa e come si potrebbe estendere |
 
 ## Riferimenti
 
